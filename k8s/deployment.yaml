@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: intelligent-document-processing }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: intelligent-document-processing } }
+  template:
+    metadata: { labels: { app: intelligent-document-processing } }
+    spec:
+      serviceAccountName: intelligent-document-processing
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: api
+          image: replace-with-signed-image-digest
+          ports: [{ containerPort: 8000 }]
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources: { requests: { cpu: 200m, memory: 256Mi }, limits: { cpu: "1", memory: 1Gi } }
+          readinessProbe: { httpGet: { path: /health/ready, port: 8000 }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health/live, port: 8000 }, periodSeconds: 20 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: intelligent-document-processing }
+spec: { selector: { app: intelligent-document-processing }, ports: [{ port: 80, targetPort: 8000 }] }
